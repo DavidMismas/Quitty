@@ -72,9 +72,11 @@ struct HomeDashboardView: View {
                         )
                     }
                     .buttonStyle(.plain)
+                    .transition(.move(edge: .bottom).combined(with: .opacity))
                 }
             }
             .padding(20)
+            .animation(.spring(response: 0.38, dampingFraction: 0.86), value: activeHabitIDs)
         }
         .background(AppTheme.background)
         .navigationTitle("Today")
@@ -133,5 +135,9 @@ struct HomeDashboardView: View {
 
     private var activeHabits: [Habit] {
         habits.filter(\.active)
+    }
+
+    private var activeHabitIDs: [UUID] {
+        activeHabits.map(\.id)
     }
 }

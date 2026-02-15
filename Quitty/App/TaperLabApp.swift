@@ -9,6 +9,7 @@ struct TaperLabApp: App {
         WindowGroup {
             RootView()
                 .environmentObject(container)
+                .preferredColorScheme(.light)
         }
         .modelContainer(for: [Habit.self, LogEntry.self, TaperPlan.self, TaperStep.self, Insight.self, Reminder.self])
     }

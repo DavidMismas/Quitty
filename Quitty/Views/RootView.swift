@@ -11,11 +11,14 @@ struct RootView: View {
                 OnboardingFlowView {
                     hasCompletedOnboarding = true
                 }
+                .transition(.opacity.combined(with: .scale(scale: 0.99)))
             } else {
                 RootTabView()
+                    .transition(.opacity)
             }
         }
         .background(AppTheme.background)
+        .animation(.easeInOut(duration: 0.28), value: needsOnboarding)
     }
 
     private var needsOnboarding: Bool {

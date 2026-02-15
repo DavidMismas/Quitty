@@ -41,6 +41,24 @@ struct MoodConsumptionSummary {
     let summary: String
 }
 
+struct HabitReminderStatus {
+    var dailyEnabled: Bool
+    var dailyHour: Int?
+    var dailyMinute: Int?
+    var patternEnabled: Bool
+    var patternHour: Int?
+    var patternMinute: Int?
+
+    static let empty = HabitReminderStatus(
+        dailyEnabled: false,
+        dailyHour: nil,
+        dailyMinute: nil,
+        patternEnabled: false,
+        patternHour: nil,
+        patternMinute: nil
+    )
+}
+
 @MainActor
 protocol LoggingServiceProtocol {
     func quickAdd(to habit: Habit, timestamp: Date, in context: ModelContext)
@@ -102,9 +120,12 @@ protocol ChartDataServiceProtocol {
 @MainActor
 protocol NotificationServiceProtocol {
     func requestAuthorization() async -> Bool
-    func scheduleDailyCheckIn(for habit: Habit, hour: Int, minute: Int) async
-    func schedulePredictedTrigger(for habit: Habit, logs: [LogEntry], quietHours: ClosedRange<Int>?) async
+    func notificationsEnabled() async -> Bool
+    func scheduleDailyCheckIn(for habit: Habit, hour: Int, minute: Int) async -> Bool
+    func schedulePredictedTrigger(for habit: Habit, logs: [LogEntry], quietHours: ClosedRange<Int>?) async -> Bool
+    func removeNotification(for habit: Habit, type: ReminderScheduleType)
     func removeNotifications(for habit: Habit)
+    func reminderStatus(for habits: [Habit]) async -> [UUID: HabitReminderStatus]
 }
 
 protocol ExportServiceProtocol {

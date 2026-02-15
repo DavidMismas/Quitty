@@ -13,7 +13,17 @@ final class NotificationService: NotificationServiceProtocol {
         }
     }
 
-    func scheduleDailyCheckIn(for habit: Habit, hour: Int, minute: Int) async {
+    func notificationsEnabled() async -> Bool {
+        let settings = await center.notificationSettings()
+        switch settings.authorizationStatus {
+        case .authorized, .provisional, .ephemeral:
+            return true
+        default:
+            return false
+        }
+    }
+
+    func scheduleDailyCheckIn(for habit: Habit, hour: Int, minute: Int) async -> Bool {
         let identifier = notificationID(for: habit, type: .dailyCheckIn)
         center.removePendingNotificationRequests(withIdentifiers: [identifier])
 
@@ -31,12 +41,14 @@ final class NotificationService: NotificationServiceProtocol {
 
         do {
             try await center.add(request)
+            return true
         } catch {
             assertionFailure("Failed to schedule check-in notification: \(error)")
+            return false
         }
     }
 
-    func schedulePredictedTrigger(for habit: Habit, logs: [LogEntry], quietHours: ClosedRange<Int>? = nil) async {
+    func schedulePredictedTrigger(for habit: Habit, logs: [LogEntry], quietHours: ClosedRange<Int>? = nil) async -> Bool {
         let identifier = notificationID(for: habit, type: .predictedTrigger)
         center.removePendingNotificationRequests(withIdentifiers: [identifier])
 
@@ -56,14 +68,55 @@ final class NotificationService: NotificationServiceProtocol {
 
         do {
             try await center.add(request)
+            return true
         } catch {
             assertionFailure("Failed to schedule predicted trigger notification: \(error)")
+            return false
         }
     }
 
     func removeNotifications(for habit: Habit) {
         let ids = ReminderScheduleType.allCases.map { notificationID(for: habit, type: $0) }
         center.removePendingNotificationRequests(withIdentifiers: ids)
+    }
+
+    func removeNotification(for habit: Habit, type: ReminderScheduleType) {
+        center.removePendingNotificationRequests(withIdentifiers: [notificationID(for: habit, type: type)])
+    }
+
+    func reminderStatus(for habits: [Habit]) async -> [UUID: HabitReminderStatus] {
+        let requests = await center.pendingNotificationRequests()
+        var statusByHabit = Dictionary(uniqueKeysWithValues: habits.map { ($0.id, HabitReminderStatus.empty) })
+
+        for request in requests {
+            let parts = request.identifier.split(separator: ".")
+            guard parts.count == 3,
+                  parts[0] == "habit",
+                  let habitID = UUID(uuidString: String(parts[1])),
+                  let scheduleType = ReminderScheduleType(rawValue: String(parts[2])),
+                  var status = statusByHabit[habitID] else {
+                continue
+            }
+
+            let trigger = request.trigger as? UNCalendarNotificationTrigger
+            let hour = trigger?.dateComponents.hour
+            let minute = trigger?.dateComponents.minute
+
+            switch scheduleType {
+            case .dailyCheckIn:
+                status.dailyEnabled = true
+                status.dailyHour = hour
+                status.dailyMinute = minute
+            case .predictedTrigger:
+                status.patternEnabled = true
+                status.patternHour = hour
+                status.patternMinute = minute
+            }
+
+            statusByHabit[habitID] = status
+        }
+
+        return statusByHabit
     }
 
     private func predictedTriggerHour(for habit: Habit, logs: [LogEntry], quietHours: ClosedRange<Int>?) -> Int? {

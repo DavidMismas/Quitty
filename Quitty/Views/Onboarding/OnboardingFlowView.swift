@@ -75,7 +75,7 @@ struct OnboardingFlowView: View {
                     Task {
                         let granted = await container.notificationService.requestAuthorization()
                         if granted, let createdHabit {
-                            await container.notificationService.scheduleDailyCheckIn(for: createdHabit, hour: 20, minute: 0)
+                            _ = await container.notificationService.scheduleDailyCheckIn(for: createdHabit, hour: 20, minute: 0)
                         }
                         onComplete()
                     }
