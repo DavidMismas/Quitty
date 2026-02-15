@@ -29,7 +29,6 @@ enum AppTheme {
 
 struct CardContainer<Content: View>: View {
     let content: Content
-    @State private var hasAppeared = false
 
     init(@ViewBuilder content: () -> Content) {
         self.content = content()
@@ -48,15 +47,6 @@ struct CardContainer<Content: View>: View {
                     )
                     .shadow(color: AppTheme.cardShadow.opacity(0.25), radius: 10, x: 0, y: 5)
             )
-            .opacity(hasAppeared ? 1 : 0.94)
-            .offset(y: hasAppeared ? 0 : 8)
-            .animation(.easeOut(duration: 0.32), value: hasAppeared)
-            .onAppear {
-                hasAppeared = true
-            }
-            .onDisappear {
-                hasAppeared = false
-            }
     }
 }
 
